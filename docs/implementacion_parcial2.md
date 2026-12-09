@@ -99,7 +99,6 @@ El revenue neto se calcula como subtotal en USD menos créditos en USD. Los impu
 
 La consulta CQL por organización y rango de meses devolvió los importes mensuales normalizados. Para `org_5935a0l7`, entre junio y agosto de 2025, se verificaron subtotales en USD de 678,43; 1.328,13 y 610,56, respectivamente. Los impuestos fueron 142,47; 278,91 y 128,22. En los tres meses se registró un crédito nulo y un ajuste de tipo de cambio USD.
 
-
 ### Consultas CQL ejecutadas desde Colab contra Astra DB
 
 ```sql
@@ -123,6 +122,16 @@ WHERE org_id = ? AND usage_month = ?
 ```
 **Top 5 por costo acumulado:** compute 327,1048; database 275,8585; genai 99,0054; analytics 91,0621; networking 59,5151. La acumulación se realizó en Python sobre las filas devueltas por CQL.
 
+### Consulta 5 — Consumo GenAI y costo diario
+
+La consulta recupera los tokens GenAI y el costo diario desde `cloud_provider.org_daily_usage_by_service`, filtrando por organización, mes y rango de fechas. El servicio `genai` se filtra en el cliente después de recuperar las filas, dado que la clave de Astra permite restringir el rango sobre `usage_date`.
+
+```sql
+SELECT usage_date, service, genai_tokens, daily_cost_usd
+FROM cloud_provider.org_daily_usage_by_service
+WHERE org_id = ? AND usage_month = ?
+  AND usage_date >= ? AND usage_date <= ?
+```
 ## Pendientes para cerrar la entrega
 
 - [x] Cargar Gold en Astra DB y validar las filas.
