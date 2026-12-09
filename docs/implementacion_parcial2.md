@@ -25,8 +25,15 @@ Este documento registra lo que se ejecutó en Google Colab y en AstraDB para la 
 | Serving Cassandra/AstraDB | Base activa; conexión Colab correcta; keyspace `cloud_provider` confirmado; sentencia de creación condicional de `org_daily_usage_by_service` ejecutada. Se cargaron y verificaron filas. | Ejecutado y validado |
 | Consultas CQL y resultados | Se ejecutaron dos consultas desde Colab contra Astra DB. La primera consultó costos y requests diarios de networking para org_kdgigatj entre el 18 y el 31/08/2025. La segunda obtuvo los costos diarios por servicio; Python los acumuló para calcular el Top 5. La tabla contiene 11.050 filas, sin errores de carga, verificadas en 160 particiones. | Completo |
 | Analítica o ML | Se aplicó el método IQR por servicio sobre los costos diarios de Gold. Se analizaron 11.050 filas y se identificaron 417 casos (3,77 %): compute 96, storage 88, networking 77, database 72, analytics 43 y genai 41. Son casos para revisión, no errores confirmados. | Ejecutado y validado |
-| Quickstart, notebook E2 y evidencia | Carga parcial. | Pendiente |
+| Quickstart, notebook E2 y evidencia | Quickstart actualizado. Notebook E2 ejecutado de punta a punta en Colab. Evidencias de carga en Astra DB, recarga idempotente, consultas CQL, análisis IQR y validaciones finales incorporadas al repositorio. | Completo |
 | Gobierno de datos | El notebook contiene la implementación, las consultas y las validaciones; evidencia en las rutas del repositorio. | Completo |
+
+
+## Alcance implementado y no implementado
+
+Se completó la ingesta de tres CSV maestros a Bronze y el procesamiento de 43.200 eventos JSONL con Structured Streaming y watermark de 60 días. El pipeline generó 41.162 filas Silver y 2.038 registros en cuarentena, y construyó un mart Gold de uso y costo diario con 11.050 filas.
+
+El mart se cargó en Astra DB. Se ejecutaron dos consultas CQL desde Colab, se probó la recarga idempotente y la ejecución completa del notebook finalizó correctamente. También se aplicó un análisis IQR por servicio sobre Gold: se evaluaron 11.050 filas y se detectaron 417 casos de costo diario inusualmente alto para revisión.
 
 
 ## Flujo implementado
