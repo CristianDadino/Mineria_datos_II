@@ -91,6 +91,15 @@ El mart se cargó en `cloud_provider.tickets_by_org_date`: 944 filas enviadas, 0
 
 La consulta CQL de tendencia diaria utiliza `org_id`, `ticket_month` y un rango de `ticket_date`. En la evidencia para `org_kdgigatj`, entre el 2 y el 31 de agosto de 2025, se observó un ticket crítico el 9 de agosto y un incumplimiento de SLA el 20 de agosto. Ese día la tasa fue 1/1 (100%).
 
+### Mart de revenue mensual
+
+Se construyó el mart Gold `revenue_by_org_month`, con una fila por organización y mes. La carga en `cloud_provider.revenue_by_org_month` envió 240 filas sin errores; la verificación encontró 240 filas distribuidas entre 80 organizaciones.
+
+El revenue neto se calcula como subtotal en USD menos créditos en USD. Los impuestos se informan por separado y se suman al revenue neto para obtener el total facturado. Se usó el tipo de cambio de origen para ARS y EUR; para USD se aplicó tipo de cambio 1 porque los valores fuente no eran 1. Los créditos nulos se tomaron como cero para el cálculo y se mantuvo un contador para identificarlos. Los subtotales negativos se conservaron.
+
+La consulta CQL por organización y rango de meses devolvió los importes mensuales normalizados. Para `org_5935a0l7`, entre junio y agosto de 2025, se verificaron subtotales en USD de 678,43; 1.328,13 y 610,56, respectivamente. Los impuestos fueron 142,47; 278,91 y 128,22. En los tres meses se registró un crédito nulo y un ajuste de tipo de cambio USD.
+
+
 ### Consultas CQL ejecutadas desde Colab contra Astra DB
 
 ```sql
