@@ -81,6 +81,16 @@ CREATE TABLE IF NOT EXISTS cloud_provider.org_daily_usage_by_service (
 
 La conexión probada desde Colab utiliza el Cassandra Python driver. El token se guarda en Colab Secrets (`ASTRA_TOKEN`) y el SCB permanece como archivo privado de la sesión
 
+### Mart de tickets y SLA
+
+Se construyó el mart Gold `tickets_by_org_date`, con una fila por organización y fecha. El agregado conserva el total de tickets y calcula tickets críticos, incumplimientos de SLA, tickets elegibles, tasa diaria de incumplimiento y CSAT cuando está disponible.
+
+El mart contiene 944 filas diarias. La validación contra Silver confirmó 1.000 tickets, 56 críticos, 95 incumplimientos de SLA y 1.000 tickets elegibles. No se encontraron claves diarias duplicadas.
+
+El mart se cargó en `cloud_provider.tickets_by_org_date`: 944 filas enviadas, 0 errores y 944 filas verificadas en 305 particiones. La clave primaria es `((org_id, ticket_month), ticket_date)`, lo que permite consultar una organización por mes y rango de fechas.
+
+La consulta CQL de tendencia diaria utiliza `org_id`, `ticket_month` y un rango de `ticket_date`. En la evidencia para `org_kdgigatj`, entre el 2 y el 31 de agosto de 2025, se observó un ticket crítico el 9 de agosto y un incumplimiento de SLA el 20 de agosto. Ese día la tasa fue 1/1 (100%).
+
 ### Consultas CQL ejecutadas desde Colab contra Astra DB
 
 ```sql
