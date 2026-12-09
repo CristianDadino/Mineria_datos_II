@@ -142,7 +142,7 @@ WHERE org_id = ? AND usage_month = ?
 - [x] Incorporar el análisis IQR y las validaciones finales.
 - [x] Completar la ejecución del notebook desde una sesión limpia.
 - [x] Incorporar o confirmar el notebook E2 y las evidencias en el repositorio.
-- [ ] Completar la propuesta de gobierno formal de datos.
+- [x] Completar la propuesta de gobierno formal de datos.
 ## Protección de credenciales
 
 No incluir en el repositorio ni en capturas el valor del token, el Secure Connect Bundle, variables de entorno con secretos ni celdas de salida que revelen credenciales. El nombre del secreto puede documentarse; su valor no.
