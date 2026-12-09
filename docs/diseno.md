@@ -1,5 +1,5 @@
 # Cloud Provider Analytics
-
+2026/12/09: Actualizado sector gobierno de datos y controles de calidad.
 # 1. Interpretacion del problema
 
 ## Problema
@@ -178,6 +178,53 @@ Los eventos de uso JSONL llegan fragmentados en archivos que simulan micro-lotes
 ### Capacidades transversales
 
 Se registran metadatos de origen y procesamiento. Para el flujo streaming se propone usar checkpointing para recuperar el avance ante una interrupción. Los errores y registros en quarantine deben quedar identificados para su revisión y reproceso.
+
+## Gobierno de datos y controles
+
+El gobierno de datos de este MVP define responsables funcionales, reglas de calidad, linaje, acceso y tratamiento de incidencias. Como se trata de un proyecto académico, los responsables de negocio y las políticas de retención se presentan como roles y propuestas que deberían validarse antes de un uso productivo.
+
+### Roles propuestos
+
+| Rol | Responsabilidad |
+|---|---|
+| Data Owner de FinOps | Validar las definiciones de costos, facturación, créditos e impuestos. |
+| Data Owner de Soporte | Validar las definiciones de severidad, resolución y SLA de tickets. |
+| Data Owner de Producto/Usage | Validar las métricas de uso, tokens GenAI y carbono. |
+| Data Steward del proyecto | Mantener el glosario, documentar reglas de calidad y revisar incidencias. |
+| Responsable técnico | Mantener esquemas, pipelines, permisos de Astra DB y evidencia de ejecución. |
+
+En este MVP, una misma persona puede cubrir más de un rol. Los roles de negocio son propuestos; no representan responsables formalmente asignados por una organización real.
+
+### Reglas de calidad y tratamiento
+
+| Dato o control | Regla | Acción ante incumplimiento | Resultado observado |
+|---|---|---|---|
+| `event_id` | Debe estar informado y ser único en el conjunto procesado. | Deduplicar por `event_id`; registrar faltantes o duplicados para revisión. | 43.200 eventos, 43.200 identificadores distintos y 0 nulos. |
+| `value` y `unit` | Si `value` está informado, `unit` debe estar presente. | Enviar el registro a cuarentena, conservando el motivo. | 2.038 registros en cuarentena. |
+| `cost_usd_increment` | Valores menores que -0,01 se marcan como sospechosos. | Conservar el registro y marcarlo para revisión; no eliminarlo automáticamente. | 211 eventos marcados en el procesamiento. |
+| Relación con organizaciones | `org_id` del evento debe corresponder a una organización conocida. | Registrar y derivar a revisión cualquier referencia sin correspondencia. | 0 referencias sin correspondencia en esta ejecución. |
+| Clave de Gold | `org_id`, `usage_date` y `service` deben estar informados y no repetirse. | Detener o revisar la publicación del mart si se incumple. | 11.050 filas, 0 claves nulas y 0 duplicadas. |
+| Análisis IQR | Un costo diario que supera Q3 + 1,5 × IQR de su servicio es un candidato atípico. | Marcar para análisis; no tratarlo como error confirmado ni eliminarlo. | 417 casos detectados. |
+
+### Linaje
+
+Los datos recorren el siguiente linaje:
+
+`Landing/Raw → Bronze → Silver y cuarentena → Gold → Astra DB`
+
+Bronze conserva metadatos de ingesta y origen. Silver normaliza, enriquece y aplica controles. Los registros que incumplen la regla de unidad se separan en cuarentena. Gold agrega el uso por organización, fecha y servicio. Astra DB publica el mart para consultas CQL.
+
+### Acceso y protección
+
+El token de Astra DB se obtiene desde Colab Secrets y el Secure Connect Bundle (SCB) se mantiene fuera del repositorio. No se deben publicar el token, el SCB ni archivos de datos privados en GitHub. Para un entorno productivo, el acceso debe limitarse a los permisos necesarios para cada tarea y las credenciales deben rotarse según la política de la organización.
+
+### Retención y cambios de esquema
+
+Los plazos de retención indicados en este diseño son propuestas iniciales; no fueron aprobados por un responsable de negocio ni implementados como eliminación automática. Los cambios de esquema deben documentarse mediante `schema_version`, actualizar el esquema de lectura y volver a ejecutar las validaciones antes de publicar datos en Silver o Gold.
+
+### Estado
+
+Las reglas de calidad, la cuarentena, los metadatos de ingesta, el linaje del flujo, la protección de credenciales y las validaciones finales se aplicaron o documentaron en el MVP. La asignación formal de responsables de negocio, la aprobación de plazos de retención y los controles operativos de alertas y permisos quedan como propuestas para un entorno productivo.
 
 # 9. Procesamiento batch de referencia: lógica MapReduce
 
