@@ -46,6 +46,13 @@ Quickstart
 4. Revisar las salidas de perfilado: 7 CSV, 4.112 filas CSV y 43.200 eventos JSONL.
 El dataset no está incluido en este repositorio; debe obtenerse desde el material provisto.
 
-Quickstart parcial 2
-— En el estado actual, los parámetros relevantes y las tareas pendientes están detallados en [docs/implementacion_parcial2.md](docs/implementacion_parcial2.md).
+### Quickstart — FINAL
+
+1. Obtener el dataset desde el material provisto por la materia; no está incluido en este repositorio.
+2. Abrir [`notebooks/3) final_mineria_comprobaciones_finales`](evidencia3_final/3final_mineria_comprobaciones_finales) en Google Colab.
+3. Cargar o montar las fuentes donde espera encontrarlas el notebook y ejecutar las celdas en orden.
+4. Para las celdas de Serving, reanudar Astra DB si está hibernada, configurar `ASTRA_TOKEN` en Colab Secrets y cargar el SCB cuando Colab lo solicite.
+5. Verificar las salidas finales: Silver 41.162, cuarentena 2.038, Gold 11.050, cero claves nulas y duplicadas, 417 casos IQR y resultados de las consultas CQL.
+
+El token y el SCB son privados: no se incluyen en el repositorio.
 
