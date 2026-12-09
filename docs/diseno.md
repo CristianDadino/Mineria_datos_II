@@ -32,6 +32,10 @@ previstas en la consigna: costos y requests diarios; principales servicios por
 costo en 14 días; tickets críticos e incumplimientos de SLA en 30 días; revenue
 mensual normalizado a USD; y tokens GenAI con costo estimado cuando existan.
 
+## Estado de implementación al 09/12/2026
+
+**Implementado en esta entrega:** carga batch de tres CSV maestros a Bronze; procesamiento de 43.200 eventos JSONL; Silver con 41.162 filas y 2.038 en cuarentena; Gold de uso diario con 11.050 filas; serving de Gold en Astra DB; dos consultas CQL; análisis IQR de costos diarios y validaciones de calidad.
+
 # 2. Justificación de Big Data: las 5V
 
 | Dimensión | Evidencia en el caso | Implicación para el diseño |
@@ -39,7 +43,7 @@ mensual normalizado a USD; y tokens GenAI con costo estimado cuando existan.
 | Volumen | La muestra incluye 4.112 filas CSV y 43.200 eventos JSONL. Ese volumen sirve para probar el diseño, pero no demuestra por sí solo una necesidad de Big Data. En producción, el supuesto es que los eventos crecerían con la cantidad de organizaciones, recursos y tiempo de retención. | Diseñar el almacenamiento y procesamiento para que puedan escalar. Validar el volumen real con métricas de producción antes de dimensionar recursos. |
 | Velocidad | Los eventos de uso tienen timestamps y están fragmentados en archivos para simular micro-lotes. En cambio, maestros, encuestas y facturación se reciben como archivos batch. | Separar el flujo de eventos del batch y contemplar procesamiento incremental de eventos. |
 | Variedad | Hay CSV estructurados de organizaciones, usuarios, recursos, tickets, encuestas, marketing y facturación, además de eventos JSONL. El esquema de eventos evoluciona y agrega carbon_kg y genai_tokens en la versión 2. | Definir esquemas por fuente y una estrategia para compatibilizar versiones antes de conformar los datos. |
-| Veracidad | Se observan nulos, tipos inconsistentes y valores que requieren validación. En los eventos, value aparece como número o texto; 877 registros no tienen value y 2.075 no tienen unit. También hay costos altos marcados para revisión en analytics. | Incorporar reglas de calidad, trazabilidad y revisión de registros sospechosos, conservando los originales en Landing. |
+| Veracidad | En los eventos, `value` aparece como número o texto; 877 registros no tienen `value` y 2.075 no tienen `unit`. El perfilado inicial también detectó costos negativos y posibles spikes. En el procesamiento posterior se enviaron 2.038 eventos a cuarentena por tener `value` informado y `unit` faltante. | Conservar el dato original, registrar las reglas de calidad, separar cuarentena y marcar costos sospechosos para revisión, sin descartarlos automáticamente. |
 | Valor | Las áreas de FinOps, Soporte y Producto necesitan analizar costos, facturación, SLA, satisfacción y uso de servicios, incluidos tokens GenAI y carbono cuando estén disponibles. | Preparar datos analíticos orientados a esas preguntas y a los usuarios que los consultan. |
 
 # 3. Inventario y perfil inicial de fuentes
