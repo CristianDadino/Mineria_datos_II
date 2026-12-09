@@ -81,23 +81,6 @@ CREATE TABLE IF NOT EXISTS cloud_provider.org_daily_usage_by_service (
 
 La conexión probada desde Colab utiliza el Cassandra Python driver. El token se guarda en Colab Secrets (`ASTRA_TOKEN`) y el SCB permanece como archivo privado de la sesión
 
-### Mart de tickets y SLA
-
-Se construyó el mart Gold `tickets_by_org_date`, con una fila por organización y fecha. El agregado conserva el total de tickets y calcula tickets críticos, incumplimientos de SLA, tickets elegibles, tasa diaria de incumplimiento y CSAT cuando está disponible.
-
-El mart contiene 944 filas diarias. La validación contra Silver confirmó 1.000 tickets, 56 críticos, 95 incumplimientos de SLA y 1.000 tickets elegibles. No se encontraron claves diarias duplicadas.
-
-El mart se cargó en `cloud_provider.tickets_by_org_date`: 944 filas enviadas, 0 errores y 944 filas verificadas en 305 particiones. La clave primaria es `((org_id, ticket_month), ticket_date)`, lo que permite consultar una organización por mes y rango de fechas.
-
-La consulta CQL de tendencia diaria utiliza `org_id`, `ticket_month` y un rango de `ticket_date`. En la evidencia para `org_kdgigatj`, entre el 2 y el 31 de agosto de 2025, se observó un ticket crítico el 9 de agosto y un incumplimiento de SLA el 20 de agosto. Ese día la tasa fue 1/1 (100%).
-
-### Mart de revenue mensual
-
-Se construyó el mart Gold `revenue_by_org_month`, con una fila por organización y mes. La carga en `cloud_provider.revenue_by_org_month` envió 240 filas sin errores; la verificación encontró 240 filas distribuidas entre 80 organizaciones.
-
-El revenue neto se calcula como subtotal en USD menos créditos en USD. Los impuestos se informan por separado y se suman al revenue neto para obtener el total facturado. Se usó el tipo de cambio de origen para ARS y EUR; para USD se aplicó tipo de cambio 1 porque los valores fuente no eran 1. Los créditos nulos se tomaron como cero para el cálculo y se mantuvo un contador para identificarlos. Los subtotales negativos se conservaron.
-
-La consulta CQL por organización y rango de meses devolvió los importes mensuales normalizados. Para `org_5935a0l7`, entre junio y agosto de 2025, se verificaron subtotales en USD de 678,43; 1.328,13 y 610,56, respectivamente. Los impuestos fueron 142,47; 278,91 y 128,22. En los tres meses se registró un crédito nulo y un ajuste de tipo de cambio USD.
 
 ### Consultas CQL ejecutadas desde Colab contra Astra DB
 
@@ -121,6 +104,25 @@ WHERE org_id = ? AND usage_month = ?
 """
 ```
 **Top 5 por costo acumulado:** compute 327,1048; database 275,8585; genai 99,0054; analytics 91,0621; networking 59,5151. La acumulación se realizó en Python sobre las filas devueltas por CQL.
+
+### Consulta 3 — Mart de tickets y SLA
+
+Se construyó el mart Gold `tickets_by_org_date`, con una fila por organización y fecha. El agregado conserva el total de tickets y calcula tickets críticos, incumplimientos de SLA, tickets elegibles, tasa diaria de incumplimiento y CSAT cuando está disponible.
+
+El mart contiene 944 filas diarias. La validación contra Silver confirmó 1.000 tickets, 56 críticos, 95 incumplimientos de SLA y 1.000 tickets elegibles. No se encontraron claves diarias duplicadas.
+
+El mart se cargó en `cloud_provider.tickets_by_org_date`: 944 filas enviadas, 0 errores y 944 filas verificadas en 305 particiones. La clave primaria es `((org_id, ticket_month), ticket_date)`, lo que permite consultar una organización por mes y rango de fechas.
+
+La consulta CQL de tendencia diaria utiliza `org_id`, `ticket_month` y un rango de `ticket_date`. En la evidencia para `org_kdgigatj`, entre el 2 y el 31 de agosto de 2025, se observó un ticket crítico el 9 de agosto y un incumplimiento de SLA el 20 de agosto. Ese día la tasa fue 1/1 (100%).
+
+### Consulta 4 — Mart de revenue mensual
+
+Se construyó el mart Gold `revenue_by_org_month`, con una fila por organización y mes. La carga en `cloud_provider.revenue_by_org_month` envió 240 filas sin errores; la verificación encontró 240 filas distribuidas entre 80 organizaciones.
+
+El revenue neto se calcula como subtotal en USD menos créditos en USD. Los impuestos se informan por separado y se suman al revenue neto para obtener el total facturado. Se usó el tipo de cambio de origen para ARS y EUR; para USD se aplicó tipo de cambio 1 porque los valores fuente no eran 1. Los créditos nulos se tomaron como cero para el cálculo y se mantuvo un contador para identificarlos. Los subtotales negativos se conservaron.
+
+La consulta CQL por organización y rango de meses devolvió los importes mensuales normalizados. Para `org_5935a0l7`, entre junio y agosto de 2025, se verificaron subtotales en USD de 678,43; 1.328,13 y 610,56, respectivamente. Los impuestos fueron 142,47; 278,91 y 128,22. En los tres meses se registró un crédito nulo y un ajuste de tipo de cambio USD.
+
 
 ### Consulta 5 — Consumo GenAI y costo diario
 
