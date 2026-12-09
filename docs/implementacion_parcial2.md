@@ -1,10 +1,11 @@
-# Implementación — Parcial 2
+# Implementación — FINAL 9/12/2026
 
-Este documento registra lo que se ejecutó en Google Colab y en AstraDB para la segunda entrega. 
+Este documento registra lo que se ejecutó en Google Colab y en AstraDB para la entrega final.
 
 ## Resumen
 
 • Se procesaron tres CSV maestros a Bronze, se leyó el conjunto de eventos JSONL mediante Structured Streaming y se generaron Silver, cuarentena y el mart Gold `org_daily_usage_by_service`. 
+• Registramos la implementación ejecutada en Google Colab y Astra DB, las validaciones realizadas y los pendientes para completar la reproducibilidad y el gobierno de datos.
 
 • AstraDB se creó como base Serverless no vectorial. 
 
@@ -22,9 +23,11 @@ Este documento registra lo que se ejecutó en Google Colab y en AstraDB para la 
 | Calidad | 0 `event_id` nulos; 0 `org_id` sin correspondencia; 211 costos menores que -0,01 marcados como anomalía; 2.038 eventos con `value` presente y `unit` faltante enviados a cuarentena. | Ejecutado y validado |
 | Gold | 11.050 grupos de organización, fecha y servicio; la suma de `events_count` es 41.162. Se representaron 206 anomalías de costo en Gold. | Ejecutado y validado |
 | Serving Cassandra/AstraDB | Base activa; conexión Colab correcta; keyspace `cloud_provider` confirmado; sentencia de creación condicional de `org_daily_usage_by_service` ejecutada. Se cargaron y verificaron filas. | Ejecutado y validado |
-| Consultas CQL y resultados | Tabla de serving creada y cargada en AstraDB: 11.050 filas, 0 errores. Conteo validado en 160 particiones.Se ejecutaron dos consultas. La primera devolvió costos y requests diarios de networking para org_kdgigatj durante el 18–31/08/2025. La segunda permitió calcular el top 5 de servicios por costo acumulado para esa organización en el mismo período.  | Completo |
-| Analítica o ML | No implementado todavía en esta instancia. | Pendiente |
+| Consultas CQL y resultados | Se ejecutaron dos consultas desde Colab contra Astra DB. La primera consultó costos y requests diarios de networking para org_kdgigatj entre el 18 y el 31/08/2025. La segunda obtuvo los costos diarios por servicio; Python los acumuló para calcular el Top 5. La tabla contiene 11.050 filas, sin errores de carga, verificadas en 160 particiones. | Completo |
+| Analítica o ML | Se aplicó el método IQR por servicio sobre los costos diarios de Gold. Se analizaron 11.050 filas y se identificaron 417 casos (3,77 %): compute 96, storage 88, networking 77, database 72, analytics 43 y genai 41. Son casos para revisión, no errores confirmados. | Ejecutado y validado |
 | Quickstart, notebook E2 y evidencia | Carga parcial. | Pendiente |
+| Gobierno de datos | El notebook contiene la implementación, las consultas y las validaciones; evidencia en las rutas del repositorio. | Completo |
+
 
 ## Flujo implementado
 
@@ -33,18 +36,20 @@ CSV (3 maestros) ── batch PySpark ──> Bronze Parquet
 JSONL (43.200 eventos) ── Structured Streaming ──> Bronze Parquet
 Bronze ── reglas de calidad y join con organizaciones ──> Silver + cuarentena
 Silver ── agregación diaria por organización y servicio ──> Gold
-Gold ──> AstraDB (carga pendiente)
+Gold ──> Astra DB ──> consultas CQL desde Colab
+Gold ──> análisis estadístico IQR por servicio
 ```
 
 Los archivos de origen se mantienen en Landing/Raw. Bronze registra los datos tipados y los metadatos de ingesta. Silver conserva los eventos utilizables, marca anomalías y separa los registros que incumplen la regla de unidad. Gold genera una fila por organización, día y servicio.
+
 
 ## Parámetros y decisiones observadas
 
 - **Watermark:** se usó 60 días en la corrida final para abarcar el rango temporal del dataset reproducido. Con 1 día, el procesamiento de archivos fuera del orden de event-time dejó una salida parcial de 7.811 eventos. El valor de 60 días es una decisión que se tomo para poder abarcar todo el rango de registros. En producción se debería establecer el retraso máximo aceptable con el negocio y medir el costo de estado.
 - **Deduplicación:** `event_id` se utilizó como identificador del evento. En la entrada del dataset no se observaron duplicados: 43.200 identificadores distintos para 43.200 eventos. Por eso, en esta muestra no se cuantificó una reducción por deduplicación. La deduplicación queda como protección para reintentos y duplicados futuros.
-- **Anomalías de costo:** los valores menores que -0,01 se conservaron con marca para revisión, no se descartaron automáticamente. Gold representa 206 anomalías; cinco de los 211 eventos marcados no aparecen allí porque también fueron enviados a cuarentena por falta de unidad.
+- **Anomalías de costo:** los valores menores que -0,01 se conservaron con marca para revisión, no se descartaron automáticamente. Gold representa 206 anomalías; cinco de los 211 eventos marcados no aparecen allí porque también fueron enviados a cuarentena por falta de unidad. Esta marca de eventos con costo negativo es distinta de la detección IQR sobre costos diarios Gold, que identificó 417 casos estadísticos.
 - **Unidad faltante:** 2.038 eventos tenían `value` presente y `unit` faltante. Se separaron en cuarentena; no se afirmaron como registros limpios de Silver.
-- **Carga idempotente a AstraDB:** todavía no verificada. La clave primaria de la tabla busca que volver a escribir la misma organización, mes, fecha y servicio actualice la misma fila en vez de crear una copia, pero debe demostrarse con una prueba de re-ejecución y conteos.
+- **Carga idempotente a Astra DB:** se reejecutó la carga del mismo Gold con las mismas claves. Astra mantuvo 11.050 filas antes y después, sin errores; las filas existentes se actualizaron por su clave primaria, sin duplicarse.
 
 ## Serving en AstraDB
 
@@ -69,7 +74,7 @@ CREATE TABLE IF NOT EXISTS cloud_provider.org_daily_usage_by_service (
 
 La conexión probada desde Colab utiliza el Cassandra Python driver. El token se guarda en Colab Secrets (`ASTRA_TOKEN`) y el SCB permanece como archivo privado de la sesión
 
-### Consultas CQL previstas
+### Consultas CQL ejecutadas desde Colab contra Astra DB
 
 ```sql
 # Consulta 1: costos y requests diarios por organización y servicio
@@ -81,7 +86,8 @@ WHERE org_id = ? AND usage_month = ?
 """
 ```
 ```sql
-# Consulta 2: top 5 servicios por costo acumulado para esa organización
+# Consulta 2: obtiene costos diarios por servicio;
+# Python calcula después el acumulado y el Top 5
 cql2 = f"""
 SELECT service, daily_cost_usd, usage_date
 FROM {tabla}
@@ -89,6 +95,9 @@ WHERE org_id = ? AND usage_month = ?
   AND usage_date >= ? AND usage_date <= ?
 """
 ```
+**Top 5 por costo acumulado:** compute 327,1048; database 275,8585; genai 99,0054; analytics 91,0621; networking 59,5151. La acumulación se realizó en Python sobre las filas devueltas por CQL.
+
+
 ## Pendientes para cerrar la entrega
 
 - [ ] Probar una re-ejecución de la carga para demostrar idempotencia.
