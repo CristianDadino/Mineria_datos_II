@@ -15,9 +15,12 @@ Construir un MVP reproducible para integrar fuentes batch CSV y eventos JSONL, p
 
 
 ```diff
-2026/11/18 20:22
+2026/11/18:
 
 Se finalizo con la carga de datos a AStraDB y las consultas CQL posterior a la hora de entrega.
+
+2026/12/09:
+Se ejecuto nuevamente el Data Serving para poder comprobar idempotencia, terminar los pendientes y también avanzar con las correcciones y sugerencias del profesor.
   ```
 
 ## Documentación
