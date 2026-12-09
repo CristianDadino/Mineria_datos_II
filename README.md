@@ -21,6 +21,7 @@ Se finalizo con la carga de datos a AStraDB y las consultas CQL posterior a la h
 
 2026/12/09:
 Se ejecuto nuevamente el Data Serving para poder comprobar idempotencia, terminar los pendientes y también avanzar con las correcciones y sugerencias del profesor.
+Se agregaron las consultas CQL pendientes.
   ```
 
 ## Documentación
