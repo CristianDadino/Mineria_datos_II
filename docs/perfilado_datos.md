@@ -49,8 +49,11 @@ El campo `value` representa la medida, `metric` indica qué se midió y `unit` e
 | `storage_gb_hours` | 12.996 | 12.713 | 283 | 654 |
 | **Total** | **43.200** | **42.323** | **877** | **2.075** |
 
+
 `value` aparece como número decimal en 41.014 casos y como texto en 1.309; los valores de texto revisados pudieron convertirse a número. `carbon_kg` también aparece con tipos enteros y decimales, ambos numéricos.
 En el notebook hay mas evidencia sobre aque tipo de servicio le correspondía la falta de unidades, o de valores.
+
+20326/12/09: En el procesamiento posterior, 2.038 de esos eventos tenían `value` informado y `unit` faltante, por lo que fueron enviados a cuarentena. Esta cifra corresponde a la regla aplicada en el pipeline y no reemplaza el conteo inicial de eventos sin `unit`.
 
 ## 4. Valores extremos y costos
 
@@ -92,9 +95,9 @@ Los campos `org_id` y `resource_id` permiten proponer relaciones entre fuentes c
 
 ## 8. Pendientes de validación
 
-- Seleccionar una sola ubicación de CSV en el notebook y regenerar los resultados.
-- Validar unicidad de claves (`org_id`, `user_id`, `resource_id`, `ticket_id`, `invoice_id`, `touch_id` y `event_id`) según corresponda.
-- Validar relaciones entre `org_id` y `resource_id` con sus tablas de referencia.
+- Completar la ejecución del notebook de perfilado desde una sesión limpia, si todavía no se hizo.
+- Validar unicidad de claves CSV: `org_id`, `user_id`, `resource_id`, `ticket_id`, `invoice_id` y `touch_id`.
+- Validar referencias de `resource_id` con su tabla de recursos.
 - Confirmar las escalas de `nps_score` y `csat`.
-- Confirmar el significado de subtotales y costos negativos.
-- Revisar una muestra de los spikes con contexto de organización, recurso, servicio y fecha.
+- Confirmar el significado de los subtotales y costos negativos.
+- Revisar spikes con contexto de organización, recurso, servicio y fecha.
