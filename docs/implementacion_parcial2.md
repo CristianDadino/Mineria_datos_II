@@ -97,15 +97,15 @@ WHERE org_id = ? AND usage_month = ?
 ```
 **Top 5 por costo acumulado:** compute 327,1048; database 275,8585; genai 99,0054; analytics 91,0621; networking 59,5151. La acumulación se realizó en Python sobre las filas devueltas por CQL.
 
-
 ## Pendientes para cerrar la entrega
 
-- [ ] Probar una re-ejecución de la carga para demostrar idempotencia.
-- [ ] Incorporar el notebook ejecutable E2 al repositorio y documentar las dependencias/orden de ejecución.
-- [ ] Completar la evidencia en `evidencia/parcial2/` y actualizar este estado según los resultados reales.
-- [ ] Resolver el componente de analítica/ML o documentar una alternativa aceptada y su plan de cierre.
-- [ ] Revisar el Quickstart desde una sesión limpia antes de darlo por reproducible.
-
+- [x] Cargar Gold en Astra DB y validar las filas.
+- [x] Ejecutar las dos consultas CQL y conservar sus resultados.
+- [x] Probar la recarga idempotente.
+- [x] Incorporar el análisis IQR y las validaciones finales.
+- [x] Completar la ejecución del notebook desde una sesión limpia.
+- [x] Incorporar o confirmar el notebook E2 y las evidencias en el repositorio.
+- [ ] Completar la propuesta de gobierno formal de datos.
 ## Protección de credenciales
 
 No incluir en el repositorio ni en capturas el valor del token, el Secure Connect Bundle, variables de entorno con secretos ni celdas de salida que revelen credenciales. El nombre del secreto puede documentarse; su valor no.
